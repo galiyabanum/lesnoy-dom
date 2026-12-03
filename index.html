@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Лесной многоквартирный дом. Приключения Лисёнка Рыжика</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/game.css">
+</head>
+<body data-screen="start">
+<!-- Общие узоры для SVG-графики (дерево, металл) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <pattern id="wood" patternUnits="userSpaceOnUse" width="40" height="14">
+      <rect width="40" height="14" fill="#C98F55"/>
+      <path d="M0,4 Q10,1 20,4 T40,4 M0,10 Q12,7 24,10 T40,10" stroke="#A86F38" stroke-width="1.6" fill="none"/>
+    </pattern>
+    <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#EEF2F5"/><stop offset=".45" stop-color="#B9C2CB"/><stop offset=".55" stop-color="#D9DFE5"/><stop offset="1" stop-color="#8E99A4"/>
+    </linearGradient>
+  </defs>
+</svg>
+
+<div id="viewport">
+  <div id="stage">
+    <div id="bg" class="layer"></div>
+    <div id="loc" class="layer"></div>
+    <div id="world" class="layer"></div>
+    <div id="ui" class="layer">
+      <div id="bubble"><div class="txt"></div></div>
+      <div id="subchips"></div>
+      <div id="nav-l" class="navgrp">
+        <button id="nav-home" class="nb" title="Домой"></button>
+        <button id="nav-board" class="nb" title="Доска поручений"></button>
+        <button id="nav-back" class="nb off" title="Назад"></button>
+      </div>
+      <div id="nav-r" class="navgrp">
+        <button id="nav-speak" class="nb" title="Показать инструкцию ещё раз"></button>
+        <button id="nav-redo" class="nb off" title="Повторить задание"></button>
+        <button id="nav-next" class="nb off" title="Далее"></button>
+      </div>
+      <div id="nav-t" class="navgrp">
+        <button id="nav-sound" class="nb sm" title="Звуки и музыка"></button>
+        <button id="nav-full" class="nb sm" title="Полноэкранный режим"></button>
+      </div>
+      <div id="overlay"></div>
+      <div id="fader"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Панель логопеда (не видна ребёнку, пока закрыта) -->
+<button id="panel-tab" title="Панель логопеда (L)"><span>Логопед</span></button>
+<div id="quick-confirm">
+  <button id="tab-ok" title="Ответ верный — сам (1)">✓ Сам</button>
+  <button id="tab-okh" title="Ответ верный — с помощью (2)">✓ С помощью</button>
+</div>
+<aside id="panel">
+  <div class="p-head"><b>Панель логопеда</b><button id="p-close" title="Закрыть (Esc)">×</button></div>
+  <div id="p-body"></div>
+</aside>
+
+<div id="rotate"><div>Поверните планшет горизонтально<br><small>игра рассчитана на альбомный экран 16:9</small></div></div>
+
+<script src="js/art.js"></script>
+<script src="data/speech.js"></script>
+<script src="data/sprites-manifest.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/locations.js"></script>
+<script src="js/mechanics.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
