@@ -364,3 +364,8 @@ body.await-confirm .pb.ok, body.await-confirm .pb.okh { box-shadow: 0 0 0 3px #F
 .bico-who .w-fl { left: 2%; bottom: 4%; width: 50%; height: 70%; }
 .bico-who .w-bd { right: 2%; top: 6%; width: 52%; height: 52%; }
 .bico-who span > * { width: 100%; height: 100%; object-fit: contain; display: block; }
+
+/* ---------- кнопка «Перейти к празднику» ---------- */
+.party-btn { position: absolute; right: 36px; top: 610px; z-index: 30; }
+.big-btn.party { font-size: 34px; line-height: 1.05; gap: 12px; padding: 10px 30px 10px 14px; border-width: 6px; text-align: left; white-space: nowrap; }
+.big-btn.party span { width: 58px; height: 58px; }

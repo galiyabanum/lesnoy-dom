@@ -286,9 +286,23 @@
 
   /* ---------------- ПРОГРЕСС (localStorage) ---------------- */
   const KEY = 'ryzhik-progress-v1';
-  const DEF = () => ({ st: {}, cnt: {}, hall: {}, subs: {}, plaques: {}, party: { table: {}, glade: {} }, sound: true, mode: 'story', settings: { count: 'all', order: 'seq', sample: true }, started: false });
+  const DEF = () => ({ v: 2, st: {}, cnt: {}, hall: {}, subs: {}, plaques: {}, party: { table: {}, glade: {} }, sound: true, mode: 'story', settings: { count: 'all', order: 'seq', sample: true }, started: false });
   let P;
-  try { P = Object.assign(DEF(), JSON.parse(localStorage.getItem(KEY) || 'null') || {}); } catch (e) { P = DEF(); }
+  try { P = Object.assign(DEF(), migrate(JSON.parse(localStorage.getItem(KEY) || 'null')) || {}); } catch (e) { P = DEF(); }
+  /** старые сохранения: у Медведя было четыре подзадания (10.A–10.D), осталось два.
+      Отметки новых подзаданий берём из фактических ответов на оставшиеся стимулы. */
+  function migrate(o) {
+    if (!o || o.v >= 2) return o;
+    const ok = (...ids) => ids.some(i => ['self', 'help'].includes((o.st || {})[i]));
+    o.subs = o.subs || {}; o.plaques = o.plaques || {};
+    const was = o.subs['10.D'];
+    ['10.A', '10.B', '10.C', '10.D'].forEach(k => delete o.subs[k]);
+    if (was && ok('10.03', '10.04', '10.05')) o.subs['10.A'] = true;
+    if (was && ok('10.09', '10.10', '10.D.18', '10.D.19')) o.subs['10.B'] = true;
+    if (o.subs['10.A'] && o.subs['10.B']) o.plaques[5] = true;
+    o.v = 2;
+    return o;
+  }
   window.P = P;
   function save() { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) { } }
   function resetProgress() { const s = P.sound; Object.keys(P).forEach(k => delete P[k]); Object.assign(P, DEF(), { sound: s }); save(); }
@@ -433,7 +447,7 @@
     if (m.loc === 'final' && !nextSub) return LOC.celebrate();
     G.fox.cheer();
     try {
-      await ask(m.end);
+      await ask(sub.end || m.end);
       if (reward === 'paw') { await showReward('paw', m); }
       if (reward === 'plaque' || (m.loc === 'flat' && allSubs && !nextSub)) {
         if (G.resident) hop(G.resident);
@@ -617,10 +631,11 @@
         <label>Порядок<select id="p-order"><option value="default">как в задании</option><option value="seq">по порядку</option><option value="shuffle">перемешать</option></select></label></div>
         <label class="chk"><input type="checkbox" id="p-sample"> Речевой образец перед началом</label>
         <div class="p-grid2"><button id="p-open" class="pb main">Открыть подзадание</button><button id="p-openstim" class="pb">Открыть стимул</button></div>
+        <button id="p-party" class="pb wide">Перейти к празднику</button>
       </section>
       <section>
         <div class="p-lbl">Режим и звук</div>
-        <label class="chk"><input type="radio" name="mode" value="story" id="p-story"> Сюжетный (этапы открываются по порядку)</label>
+        <label class="chk"><input type="radio" name="mode" value="story" id="p-story"> Сюжетный (сначала подъезд, потом квартиры; праздник открыт всегда)</label>
         <label class="chk"><input type="radio" name="mode" value="free" id="p-free"> Свободный режим логопеда (всё доступно)</label>
         <label class="chk"><input type="checkbox" id="p-sound"> Звуки и музыка</label>
         <div id="p-voice" class="p-small"></div>
@@ -640,6 +655,7 @@
     $p('#p-sample').onchange = e => { P.settings.sample = e.target.checked; save(); };
     $p('#p-open').onclick = () => { Snd.unlock(); openSub($p('#p-sub').value); };
     $p('#p-openstim').onclick = () => { Snd.unlock(); openSub($p('#p-sub').value, $p('#p-stim').value.split('|')[0]); };
+    $p('#p-party').onclick = () => { Snd.unlock(); LOC.tryFinal(); };
     $p('#p-story').checked = P.mode === 'story'; $p('#p-free').checked = P.mode === 'free';
     p.querySelectorAll('input[name=mode]').forEach(r => r.onchange = () => { P.mode = r.value; save(); LOC.refreshProgress && LOC.refreshProgress(); });
     $p('#p-sound').checked = P.sound; $p('#p-sound').onchange = e => toggleSound(e.target.checked);

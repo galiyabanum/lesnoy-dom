@@ -34,7 +34,7 @@
     const b = el(`<button class="big-btn play" id="btn-play"><span>${ART.icon('play')}</span>${has ? 'Новое занятие' : 'Начать игру'}</button>${has ? `<button class="big-btn cont" id="btn-cont"><span>${ART.icon('next')}</span>Продолжить путешествие</button>` : ''}<div id="new-confirm" class="hidden mini-confirm">Начать заново? Прогресс будет сброшен. <button id="nc-yes">Да</button><button id="nc-no">Нет</button></div>`, 'start-btns', G.layers.loc);
     const go = () => { Snd.unlock(); P.started = true; G.save(); fadeOut().then(() => { L.home(true); fadeIn(); }); };
     $('#btn-play').onclick = () => { Snd.unlock(); if (has) $('#new-confirm').classList.remove('hidden'); else go(); };
-    if (has) { $('#btn-cont').onclick = () => { Snd.unlock(); fadeOut().then(() => { L.home(false, true); fadeIn(); }); }; $('#nc-yes').onclick = () => { const s = P.sound, m = P.mode; Object.keys(P).forEach(k => delete P[k]); Object.assign(P, JSON.parse(JSON.stringify({ st: {}, cnt: {}, hall: {}, subs: {}, plaques: {}, party: { table: {}, glade: {} }, settings: { count: 'all', order: 'default', sample: true } })), { sound: s, mode: m }); go(); }; $('#nc-no').onclick = () => $('#new-confirm').classList.add('hidden'); }
+    if (has) { $('#btn-cont').onclick = () => { Snd.unlock(); fadeOut().then(() => { L.home(false, true); fadeIn(); }); }; $('#nc-yes').onclick = () => { const s = P.sound, m = P.mode; Object.keys(P).forEach(k => delete P[k]); Object.assign(P, JSON.parse(JSON.stringify({ v: 2, st: {}, cnt: {}, hall: {}, subs: {}, plaques: {}, party: { table: {}, glade: {} }, settings: { count: 'all', order: 'default', sample: true } })), { sound: s, mode: m }); go(); }; $('#nc-no').onclick = () => $('#new-confirm').classList.add('hidden'); }
     // тихая музыка вступления — только после первого нажатия
     G.layers.stage.addEventListener('pointerdown', function once() { Snd.unlock(); if (G.screen === 'start') Snd.startMusic(); G.layers.stage.removeEventListener('pointerdown', once); });
   };
@@ -57,9 +57,11 @@
     Object.assign(door.style, { left: DOOR.x + 'px', top: DOOR.y + 'px', width: DOOR.w + 'px', height: DOOR.h + 'px' });
     clickable(door, () => enterHall(door));
     // праздничная поляна — указатель
-    const sign = el(`<svg viewBox="0 0 200 260"><rect x="92" y="90" width="16" height="170" fill="#8a5a2b" stroke="#4a2f1c" stroke-width="4"/><rect x="20" y="70" width="160" height="70" rx="14" fill="#E8C08A" stroke="#4a2f1c" stroke-width="5"/>${[['#E3483A', 50, 30], ['#F5C531', 100, 14], ['#3D73D6', 150, 30]].map(([c, x, y]) => `<path d="M${x},${y + 40} Q${x - 6},${y + 60} ${x},${y + 70}" stroke="#666" stroke-width="2" fill="none"/><ellipse cx="${x}" cy="${y}" rx="22" ry="28" fill="${c}" stroke="#4a2f1c" stroke-width="3"/>`).join('')}<g transform="translate(100,105)">${[0, 1, 2, 3, 4].map(i => `<path d="M${-60 + i * 30},-10 l10,20 l10,-20" fill="${['#E3483A', '#F5C531', '#4DAA4A', '#3D73D6', '#F7A6C9'][i]}" stroke="#4a2f1c" stroke-width="2"/>`).join('')}</g></svg>`, 'hotspot sign ' + (plaquesN() >= 8 || free() ? 'ready' : ''), loc);
+    const sign = el(`<svg viewBox="0 0 200 260"><rect x="92" y="90" width="16" height="170" fill="#8a5a2b" stroke="#4a2f1c" stroke-width="4"/><rect x="20" y="70" width="160" height="70" rx="14" fill="#E8C08A" stroke="#4a2f1c" stroke-width="5"/>${[['#E3483A', 50, 30], ['#F5C531', 100, 14], ['#3D73D6', 150, 30]].map(([c, x, y]) => `<path d="M${x},${y + 40} Q${x - 6},${y + 60} ${x},${y + 70}" stroke="#666" stroke-width="2" fill="none"/><ellipse cx="${x}" cy="${y}" rx="22" ry="28" fill="${c}" stroke="#4a2f1c" stroke-width="3"/>`).join('')}<g transform="translate(100,105)">${[0, 1, 2, 3, 4].map(i => `<path d="M${-60 + i * 30},-10 l10,20 l10,-20" fill="${['#E3483A', '#F5C531', '#4DAA4A', '#3D73D6', '#F7A6C9'][i]}" stroke="#4a2f1c" stroke-width="2"/>`).join('')}</g></svg>`, 'hotspot sign ready', loc);
     Object.assign(sign.style, { left: '1660px', top: '760px', width: '200px', height: '260px' });
-    clickable(sign, () => L.tryFinal());
+    sign.onclick = e => { e.stopPropagation(); Snd.unlock(); L.tryFinal(); };
+    const pb = el(`<button class="big-btn party" id="btn-party"><span>${ART.icon('next')}</span><b>Перейти<br>к празднику</b></button>`, 'party-btn', loc);
+    pb.firstChild.onclick = e => { e.stopPropagation(); Snd.unlock(); L.tryFinal(); };
     // прогресс
     el(`<div class="hud-row">${HALL.map(k => `<span class="hud-paw ${P.hall[k] ? 'on' : ''}">${ART.icon('paw')}</span>`).join('')}</div><div class="hud-row">${[1, 2, 3, 4, 5, 6, 7, 8].map(n => `<span class="hud-pl ${P.plaques[n] ? 'on' : ''}">${n}</span>`).join('')}</div>`, 'hud', loc);
     G.act(async () => {
@@ -89,9 +91,12 @@
     const first = m.subs.find(s => !P.subs[s.id]) || m.subs[0];
     await G.openSub(first.id); fadeIn();
   }
+  /* праздник открыт всегда: сколько заданий выполнить до него, решает логопед */
+  let goingFinal = false;
   L.tryFinal = async function () {
-    if (!free() && plaquesN() < 8) { if (G.screen !== 'home') await L.home(false); ask(D.story.lockedFinal).catch(() => { }); return; }
-    await fadeOut();
+    if (goingFinal) return;
+    goingFinal = true;
+    await fadeOut(); goingFinal = false;
     const m = G.MOD('14'); const first = m.subs.find(s => !P.subs[s.id]) || m.subs[0];
     await G.openSub(first.id); fadeIn();
   };
@@ -213,11 +218,14 @@
 
   L.celebrate = async function () {
     G.cancelAll();
+    const ep = G.epoch;
     if (G.locId !== 'final') { G.locId = 'final'; G.screen = 'final'; L.final(); }
     G.setNav('final'); G.sub = G.SUB('14.C')[1]; G.mod = G.MOD('14'); G.stim = null; G.list = [];
     G.renderSubChips(); G.updatePanel();
     P.party.done = true; G.save();
-    L.partyLayer({ all: true });
+    // если стол и полянку не накрывали в заданиях, праздник всё равно накрыт (в прогресс это не пишется)
+    const full = o => Object.values(o || {}).some(Boolean);
+    L.partyLayer({ all: true, table: full(P.party.table) ? null : { cup: 5, pie_whole: 2, gift: 1 }, glade: full(P.party.glade) ? null : { balloon: 5, flower: 2 } });
     const res = ['hare', 'fox', 'beaver', 'wolf', 'bear', 'squirrel', 'hedgehog', 'mouse'];
     const chars = res.map((k, i) => makeChar(k, { x: 760 + i * 110, y: 660, h: 230, z: 11 }));
     G.fox = new G.Fox(330, 1040);
@@ -231,6 +239,7 @@
       Snd.startMusic();
       setTimeout(() => Snd.stopMusic(), 9000);
     } catch (e) { }
+    if (ep !== G.epoch) return;   // с праздника уже ушли на другой экран
     G.overlay([{ icon: 'home', label: 'Домой', fn: () => L.home(false), cls: 'main' }, { icon: 'redo', label: 'Повторить', fn: () => L.celebrate() }]);
   };
 

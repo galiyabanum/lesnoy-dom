@@ -336,7 +336,7 @@
       const p = at(d, 0.62, 0.86);
       return { in: [p.x, p.y, 14], front: [960, 1055, 32], side: [1270, 995, 13] };
     },
-    car: () => { makeItem('car_side', { x: 980, y: 995, w: 640, h: 360, z: 20, id: 'car' }).classList.add('furn'); return { back: [580, 1010, 21], front: [1380, 1010, 21] }; },
+    car: () => { makeItem('car_side', { x: 980, y: 995, w: 640, h: 360, z: 20, id: 'car' }).classList.add('furn'); return { back: [580, 1010, 21], front: [1405, 1010, 21] }; },   // капот справа
     chair: () => { makeItem('chair_side', { x: 980, y: 995, w: 320, h: 400, z: 20, id: 'chair' }).classList.add('furn'); return { front: [1180, 1010, 21], behind: [770, 1010, 19] }; }
   };
   const CAT_HOME = [430, 1035];
@@ -353,6 +353,8 @@
       cat.classList.add('drag');
       let st = null;
       const nearest = (x, y) => {
+        // машина едет вправо: «спереди» — всё место перед капотом, «сзади» — за багажником
+        if (s.scene === 'car') return y < 760 ? null : x >= 1250 ? 'front' : x >= 520 && x <= 720 ? 'back' : null;
         let best = null, bd = 1e9;
         for (const k in zones) { const [zx, zy] = zones[k]; const d = Math.hypot(zx - x, (zy - y) * 1.3); if (d < bd) { bd = d; best = k; } }
         return bd < 230 ? best : null;
@@ -403,7 +405,7 @@
     async demo(s, analog) {
       const cat = document.querySelector('#world [data-id=cat]'); if (!cat) return;
       // точка правильного ответа (как в CATSC)
-      const z = { door: { front: [1000, 1045, 32] }, house: { front: [1000, 1045, 32] }, car: { back: [580, 1010, 21] }, chair: { front: [1180, 1010, 21] } }[s.scene];
+      const z = { door: { front: [1000, 1045, 32] }, house: { front: [1000, 1045, 32] }, car: { front: [1405, 1010, 21] }, chair: { front: [1180, 1010, 21] } }[s.scene];
       let target = z && z[s.correct];
       if (s.scene === 'wardrobe') { const wd = document.querySelector('#world [data-id=wardrobe]'); const p = at(wd, 0.62, 0.86); target = [p.x, p.y, 14]; }
       await act(async () => { cat.style.zIndex = 50; await moveTo(cat, target[0], target[1] - 60, { dur: 900, arc: 60 }); });
@@ -768,80 +770,6 @@
     const t = makeItem(o.party ? 'table_party' : 'table', { x: o.tx || 960, y: 1040, w: o.tw || 760, z: 10, id: 'ktable' }); t.classList.add('furn');
     return { bear, table: t, ty: tableY(t) + 8 };
   }
-  const tableSlot = (i, ty) => ({ x: 700 + i * 135, y: ty });
-  M.bearChoose = {
-    expressive: true,
-    async stim(s) {
-      const { bear, ty } = kitchen();
-      doneBefore().forEach((x, i) => { if (x.act === 'bear') return; makeItem(x.obj, { ...tableSlot(i, ty), w: 125, z: 12 }); });
-      // всё, что можно взять, стоит на кухонной столешнице у стены
-      const map = {}; let i = 0;
-      for (const st of remaining()) { if (map[st.id]) continue; map[st.id] = makeItem(st.obj, { x: 500 + i * 190, y: COUNTER_Y + 4, w: 150, z: 6, id: st.id }); i++; }
-      await preface(); await ask(G.U.choose);
-      const [cur, d] = await chooseStim(map);
-      d.style.zIndex = 30;
-      await act(() => G.fox.pick(d, { gap: 130 }));
-      await ask(cur.say);
-      const k = await waitConfirm();
-      await act(async () => {
-        if (cur.act === 'bear') { await G.fox.give(d, bear, { gap: 240, at: 0.45 }); await hop(bear, 1); }
-        else { const p = tableSlot(doneBefore().length, ty); await G.fox.put(p.x, p.y, { z: 12, gap: 170 }); sz(d, 125); }
-        sparkle(posOf(d).x, posOf(d).y - 40);
-      });
-      await success(k);
-    }
-  };
-  M.bearBasket = {
-    expressive: true,
-    async stim(s) {
-      const { bear, ty } = kitchen({ tx: 1060, tw: 700 });
-      const basket = makeItem('basket', { x: 500, y: 1040, w: 250, z: 20, id: 'basket', opts: { cloth: !doneBefore().length } });
-      for (const x of doneBefore()) { if (x.act === 'table') makeItem(x.obj, { x: 900, y: ty, w: 170, z: 12 }); if (x.act === 'out') makeItem(x.obj, { x: 1080, y: ty, w: 120, z: 12 }); if (x.act === 'search') L2.group('pear', 3, 1240, ty, 110, 12); }
-      await preface();
-      if (!doneBefore().length) { await tapOnce([basket]); await act(async () => { await G.fox.approach(500, 1040, 190); setItemArt(basket, 'basket', {}); Snd.play('open'); await sleep(300); }); }
-      if (s.act === 'search') {
-        // груши спрятались за кухонной столешницей у стены
-        const pears = makeItem('pear', { x: 1180, y: COUNTER_Y + 4, w: 120, z: 6, id: 'pears' }); pears.style.opacity = 0;
-        await act(async () => { await G.fox.walkTo(400, 1015); G.fox.setFace(1); await sleep(400); G.fox.setFace(-1); await sleep(400); G.fox.setFace(1); await G.fox.nod(); });
-        await ask(s.say);
-        const k = await waitConfirm();
-        await act(async () => { pears.style.opacity = 1; await anim(pears, [{ scale: .3 }, { scale: 1 }], { duration: 300 }); pears.style.zIndex = 30; await G.fox.pick(pears, { gap: 130 }); await G.fox.put(1240, ty, { z: 12, gap: 170 }); sparkle(1240, ty - 40); });
-        return success(k);
-      }
-      const it = makeItem(s.obj, { x: 500, y: 960, w: 160, z: 19, id: 'it' });
-      await act(async () => {
-        await G.fox.approach(500, 1040, 190); await moveTo(it, 500, 860, { dur: 400 }); it.style.zIndex = 31;
-        await G.fox.pick(it, { gap: 130 });
-        if (s.act === 'table') await G.fox.put(900, ty, { z: 12, gap: 170 });
-        if (s.act === 'bear') { await G.fox.give(it, bear, { gap: 240, at: 0.45 }); await hop(bear, 1); }
-        if (s.act === 'out') { G.fox.setArm(-150); await sleep(600); }
-      });
-      await ask(s.say);
-      const k = await waitConfirm();
-      await act(async () => { if (s.act === 'out') await G.fox.put(1080, ty, { z: 12, gap: 170 }); sparkle(900, ty - 60); });
-      await success(k);
-    }
-  };
-  M.bearDescribe = {
-    expressive: true,
-    async stim(s) {
-      const { bear, ty } = kitchen({ party: true, tw: 820 });
-      const els = {
-        cup: makeItem('cup', { x: 720, y: ty, w: 130, z: 12 }), plate: makeItem('plate', { x: 930, y: ty + 6, w: 190, z: 12 }),
-        bread: makeItem('bread', { x: 1170, y: ty, w: 170, z: 12 }), bear
-      };
-      makeItem('apple', { x: 930, y: ty - 14, w: 85, z: 13 });
-      const spoon = makeItem('spoon', { x: posOf(bear).x - 100, y: 740, w: 140, z: 25 }); spoon.style.rotate = '-60deg';
-      const sy = topOf(G.layers.world.querySelector('[data-id=ktable]')) + 140;
-      els.guests = makeChar('hare', { x: 760, y: sy, h: 310, z: 9 }); makeChar('squirrel', { x: 1150, y: sy, h: 310, z: 9, flip: true });
-      await preface();
-      const f = els[s.focus]; if (f) { const c = center(f); await act(async () => { await G.fox.pointAt(c.x, c.y); await pulse(f); }); }
-      await ask(s.say);
-      const k = await waitConfirm();
-      sparkle(960, 700); hop(bear, 1).catch(() => { });
-      await success(k);
-    }
-  };
   /* места за праздничным столом Медведя: гости сидят за столом (ноги скрыты скатертью) */
   const SEAT = i => ({ x: 650 + i * 230 });
   M.kitchen = {
@@ -852,7 +780,6 @@
       let after;
       const door = () => makeChar(s.who, { x: DOOR_X, y: 1010, h: s.who === 'hen' ? 230 : 300, z: 9, id: 'guest', flip: true });
       switch (s.sc) {
-        case 'show': { const d = makeItem(s.obj, { x: 900, y: ty, w: 220, z: 12 }); after = async () => { await G.fox.pick(d, { gap: 160 }); G.fox.setArm(-140); await sleep(600); }; break; }
         case 'fix': {
           const base = makeItem(s.obj, { x: 820, y: ty, w: 240, z: 12, opts: { handle: false, lid: false, wheel: false } });
           if (s.obj === 'pot') setItemArt(base, 'pot', {});
@@ -868,7 +795,6 @@
           };
           break;
         }
-        case 'give': { const d = makeItem(s.obj, { x: 900, y: ty, w: 170, z: 12 }); const g = door(); after = async () => { await G.fox.pick(d, { gap: 160 }); await G.fox.give(d, g, { gap: 220, at: 0.45 }); await hop(g, 2); }; break; }
         case 'invite': {
           // уже приглашённые гости сидят за столом
           const seated = doneBefore().filter(x => x.sc === 'invite');
@@ -883,37 +809,6 @@
             g.style.zIndex = 9; await moveTo(g, p.x, seatY, { dur: 450 }); Snd.play('pop');
             sparkle(p.x, ty - 120); await hop(g, 1);
           };
-          break;
-        }
-        case 'wash': { makeItem('sink', { x: 1480, y: 1015, w: 330, h: 260, z: 9 }); const d = makeItem('plate', { x: 900, y: ty + 6, w: 190, z: 12, opts: { dirty: true } }); after = async () => { await G.fox.pick(d, { gap: 160 }); await G.fox.put(1480, 860, { gap: 200, z: 12 }); for (let i = 0; i < 3; i++) { sparkle(1480, 820, 6); await wiggle(d); } setItemArt(d, 'plate', {}); await pulse(d); }; break; }
-        case 'tool': {
-          const tool = makeItem(s.tool, { x: 700, y: ty, w: 170, z: 13 });
-          let tgt;
-          if (s.on === 'soup') { makeItem('stove', { x: 1480, y: 1015, w: 300, h: 300, z: 9 }); tgt = makeItem('pot', { x: 1480, y: 760, w: 220, z: 12, opts: { soup: true } }); }
-          if (s.on === 'bread') tgt = makeItem('bread', { x: 1060, y: ty, w: 230, z: 12 });
-          if (s.on === 'chair') { tgt = makeItem('chair_broken', { x: 1480, y: 1015, w: 260, z: 12 }); makeItem('nail', { x: 960, y: ty, w: 100, z: 13 }); }
-          after = async () => {
-            await G.fox.pick(tool, { gap: 160, tool: true });
-            const c = center(tgt); await G.fox.approach(c.x, posOf(tgt).y, 240);
-            for (let i = 0; i < 3; i++) { await G.fox.pointAt(c.x, c.y - 30); await G.fox.pointAt(c.x, c.y + 30); Snd.play('pop'); }
-            if (s.on === 'bread') setItemArt(tgt, 'bread', { cut: true });
-            if (s.on === 'chair') { setItemArt(tgt, 'chair', {}); document.querySelectorAll('#world .item[data-kind=nail]').forEach(e => e.remove()); }
-            sparkle(c.x, c.y); G.fox.rest();
-          };
-          break;
-        }
-        case 'where': {
-          let d;
-          if (s.obj === 'pot') { makeItem('stove', { x: 1480, y: 1015, w: 300, h: 300, z: 9 }); d = makeItem('pot', { x: 1480, y: 760, w: 230, z: 12, opts: { soup: true } }); }
-          else { makeItem('plate', { x: 900, y: ty + 6, w: 280, z: 12 }); d = makeItem('pie', { x: 900, y: ty - 10, w: 220, z: 13 }); }
-          after = async () => { const c = center(d); await G.fox.approach(c.x, 1010, 260); await G.fox.pointAt(c.x, c.y); await pulse(d); sparkle(c.x, c.y); };
-          break;
-        }
-        case 'dream': {
-          const m = makeChar('mouse', { x: 1460, y: 1015, h: 270, z: 20, flip: true });
-          const cl = makeItem('cloud', { x: 1300, y: 720, w: 340, z: 21 });
-          makeItem('doll', { x: 1300, y: 650, w: 150, z: 22 });
-          after = async () => { const c = center(cl); await G.fox.approach(c.x, 1010, 320); await G.fox.pointAt(c.x, c.y); await pulse(cl); sparkle(c.x, c.y); await hop(m, 1); };
           break;
         }
       }
